@@ -10,11 +10,12 @@ import java.util.Optional;
 public class ServiceCache {
     private final RedisClient redisClient;
     private final JsonServiceSerializer serializer;
-    private static final int TTL = 300;
+    private final int ttlSeconds;
 
-    public ServiceCache(RedisClient redisClient) {
+    public ServiceCache(RedisClient redisClient, int ttlSeconds) {
         this.redisClient = redisClient;
         this.serializer = new JsonServiceSerializer();
+        this.ttlSeconds = ttlSeconds;
     }
 
     private String createKey(Integer id) {
@@ -25,7 +26,7 @@ public class ServiceCache {
         String key = createKey(service.getId());
         String json = serializer.serialize(service);
 
-        redisClient.set(key, json, SetParams.setParams().ex(TTL));
+        redisClient.set(key, json, SetParams.setParams().ex(ttlSeconds));
     }
 
     public Optional<Service> get(Integer id) {

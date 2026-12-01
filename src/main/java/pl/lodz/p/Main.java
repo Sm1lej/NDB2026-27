@@ -45,9 +45,9 @@ public class Main {
             VehicleRepository vehicleRepo = new MongoVehicleRepository(database, new VehicleMapper(),
                     new ClientMapper());
 
-            try (RedisConfig redisConfig = new RedisConfig("localhost", 6379)) {
+            try (RedisConfig redisConfig = new RedisConfig("redis.properties")) {
 
-                ServiceCache serviceCache = new ServiceCache(redisConfig.getRedisClient());
+                ServiceCache serviceCache = new ServiceCache(redisConfig.getRedisClient(), redisConfig.getTtlSeconds());
 
                 ServiceRepository serviceRepo =
                         new RedisServiceRepository(
