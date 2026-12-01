@@ -1,8 +1,14 @@
 package Data.MongoDB.documents;
+import jakarta.json.bind.annotation.JsonbSubtype;
+import jakarta.json.bind.annotation.JsonbTypeInfo;
 import org.bson.codecs.pojo.annotations.BsonDiscriminator;
 import org.bson.codecs.pojo.annotations.BsonId;
 
 @BsonDiscriminator(key = "_clazz", value = "SERVICE")
+@JsonbTypeInfo(key = "@type", value = {
+        @JsonbSubtype(alias = "REPAIR", type = RepairServiceDocument.class),
+        @JsonbSubtype(alias = "DIAGNOSTIC", type = DiagnosticServiceDocument.class)
+})
 public abstract class ServiceDocument {
 
     @BsonId
