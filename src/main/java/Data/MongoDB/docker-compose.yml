@@ -26,7 +26,14 @@ services:
     volumes:
       - mongo3_data:/data/db
 
+  redis:
+    image: redis:8
+    container_name: redis
+    ports:
+      - "127.0.0.1:6379:6379"
+
 volumes:
   mongo1_data:
   mongo2_data:
   mongo3_data:
+
