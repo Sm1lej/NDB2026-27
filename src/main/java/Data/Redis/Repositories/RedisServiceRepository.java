@@ -2,6 +2,7 @@ package Data.Redis.Repositories;
 
 import Data.Redis.Cache.ServiceCache;
 import model.Service;
+import redis.clients.jedis.exceptions.JedisException;
 import repositories.ServiceRepository;
 
 import java.util.HashSet;
@@ -33,28 +34,70 @@ public class RedisServiceRepository implements ServiceRepository {
 
         } finally {
             if (id != null) {
-                serviceCache.invalidate(id);
+                invalidateCache(id);
             }
         }
     }
 
     @Override
-    public void deleteById(Integer integer) {
-
+    public synchronized void deleteById(Integer id) {
+        try {
+            repository.deleteById(id);
+        } finally {
+            invalidateCache(id);
+        }
     }
 
     @Override
-    public Optional<Service> findById(Integer integer) {
-        return Optional.empty();
+    public synchronized Optional<Service> findById(Integer id) {
+
+        if (pendingInvalidations.contains(id)) {
+            if (!invalidateCache(id)) {
+                return repository.findById(id);
+            }
+        }
+
+        try {
+            Optional<Service> cachedService = serviceCache.get(id);
+
+            if (cachedService.isPresent()) {
+                return cachedService;
+            }
+
+        } catch (JedisException e) {
+            return repository.findById(id);
+        }
+
+        Optional<Service> service = repository.findById(id);
+
+        try {
+            service.ifPresent(serviceCache::put);
+        } catch (JedisException e) {
+            // Redis niedostępny, zwracamy dane z MongoDB
+        }
+
+        return service;
     }
 
     @Override
     public List<Service> findAll() {
-        return List.of();
+        return repository.findAll();
     }
 
     @Override
     public List<Service> findByBasePrice(double basePrice) {
-        return List.of();
+        return repository.findByBasePrice(basePrice);
+    }
+
+    public synchronized boolean invalidateCache(Integer id) {
+        try {
+            serviceCache.invalidate(id);
+            pendingInvalidations.remove(id);
+            return true;
+
+        } catch (JedisException e) {
+            pendingInvalidations.add(id);
+            return false;
+        }
     }
 }
